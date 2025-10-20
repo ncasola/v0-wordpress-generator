@@ -24,6 +24,41 @@ Este es un generador de temas WordPress moderno impulsado por IA (OpenAI y V0 Mo
 
 ## Instalación rápida
 
+### 🐳 Con Docker (Recomendado para testing)
+
+1. Clona el repositorio:
+
+   ```bash
+   git clone https://github.com/ncasola/wptheme-generator.git
+   cd wptheme-generator
+   ```
+
+2. Configura las variables de entorno:
+
+   ```bash
+   cp env.example .env
+   # Edita .env con tus claves de API
+   ```
+
+3. Inicia con Docker Compose:
+
+   ```bash
+   # Windows PowerShell
+   .\docker-utils.ps1 start
+   
+   # Linux/Mac
+   ./docker-utils.sh start
+   
+   # O directamente
+   docker-compose up -d --build
+   ```
+
+4. Accede a [http://localhost:3000](http://localhost:3000).
+
+📖 **Ver [DOCKER.md](./DOCKER.md) para documentación completa de Docker**
+
+### 💻 Desarrollo local
+
 1. Clona el repositorio:
 
    ```bash
@@ -66,6 +101,7 @@ Este es un generador de temas WordPress moderno impulsado por IA (OpenAI y V0 Mo
 - [PostgreSQL (Neon)](https://neon.tech/)
 - [React Toastify](https://fkhadra.github.io/react-toastify/)
 - [Radix UI](https://www.radix-ui.com/)
+- [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
 
 ## Variables de entorno
 

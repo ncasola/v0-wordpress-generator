@@ -1,0 +1,27 @@
+services:
+  # Aplicación Next.js
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        STACK_PROJECT_ID: ${NEXT_PUBLIC_STACK_PROJECT_ID}
+        STACK_PUBLISHABLE_CLIENT_KEY: ${NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY}
+        DATABASE_URL: ${DATABASE_URL}
+        ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+        NODE_ENV: ${NODE_ENV}
+        STACK_SECRET_SERVER_KEY: ${STACK_SECRET_SERVER_KEY}
+    container_name: wptheme-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    networks:
+      - wptheme-network
+    volumes:
+      - ./uploads:/app/uploads
+
+networks:
+  wptheme-network:
+    driver: bridge

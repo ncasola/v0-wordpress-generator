@@ -5,11 +5,12 @@ import { OpenAIService } from "@/lib/services/openai.service";
 import { getUserOpenAiApiKey } from "./api-keys";
 
 /**
- * Genera inspiración de diseño a partir de una imagen usando OpenAI Vision
+ * Genera inspiración de diseño a partir de una imagen y texto adicional usando OpenAI Vision
  */
 export async function generateInspiration(
-  imageBase64: string,
-  projectTitle: string
+  imageBase64: string | undefined,
+  projectTitle: string,
+  additionalText?: string
 ): Promise<{ success: boolean; inspiration?: string; error?: string }> {
   try {
     const user = await stackServerApp.getUser();
@@ -32,7 +33,8 @@ export async function generateInspiration(
     const openAiService = new OpenAIService(openAiApiKey);
     const inspiration = await openAiService.generateDesignInspiration(
       imageBase64,
-      projectTitle
+      projectTitle,
+      additionalText
     );
 
     return { success: true, inspiration };

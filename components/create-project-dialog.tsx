@@ -32,6 +32,7 @@ export function CreateProjectDialog({ onProjectCreated }: CreateProjectDialogPro
   const [loading, setLoading] = useState(false)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [additionalText, setAdditionalText] = useState("")
   const [generatingInspiration, setGeneratingInspiration] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -48,42 +49,52 @@ export function CreateProjectDialog({ onProjectCreated }: CreateProjectDialogPro
   }
 
   const handleGenerateInspiration = async () => {
-    if (!image || !name.trim()) {
-      toast.error("Por favor, selecciona una imagen y escribe el nombre del proyecto")
+    if (!name.trim()) {
+      toast.error("Escribe el nombre del proyecto")
       return
     }
 
     setGeneratingInspiration(true)
-    toast.info("Analizando la imagen y generando inspiración de diseño...")
 
-    try {
-      // Convertir imagen a base64
-      const reader = new FileReader()
-      reader.onload = async (e) => {
-        try {
-          const base64 = e.target?.result as string
-          const base64Data = base64.split(',')[1] // Remover el prefijo data:image/...
+    const callGenerate = async (imageBase64?: string) => {
+      try {
+        const result = await generateInspiration(
+          imageBase64,
+          name.trim(),
+          additionalText.trim() || undefined
+        )
 
-          const result = await generateInspiration(base64Data, name.trim())
-          
-          if (result.success && result.inspiration) {
-            setInspiration(result.inspiration)
-            toast.success("¡Inspiración generada! Puedes editarla si lo deseas.")
-          } else {
-            toast.error(result.error || "No se pudo generar la inspiración de diseño")
-          }
-        } catch (error) {
-          console.error("Error al generar inspiración:", error)
-          toast.error("No se pudo generar la inspiración de diseño. Inténtalo de nuevo.")
-        } finally {
-          setGeneratingInspiration(false)
+        if (result.success && result.inspiration) {
+          setInspiration(result.inspiration)
+          toast.success("¡Inspiración generada! Puedes editarla si lo deseas.")
+        } else {
+          toast.error(result.error || "No se pudo generar la inspiración de diseño")
         }
+      } catch (error) {
+        console.error("Error al generar inspiración:", error)
+        toast.error("No se pudo generar la inspiración de diseño. Inténtalo de nuevo.")
+      } finally {
+        setGeneratingInspiration(false)
       }
-      reader.readAsDataURL(image)
-    } catch (error) {
-      console.error("Error al procesar imagen:", error)
-      toast.error("No se pudo procesar la imagen. Inténtalo de nuevo.")
-      setGeneratingInspiration(false)
+    }
+
+    if (image) {
+      try {
+        const reader = new FileReader()
+        reader.onload = async (e) => {
+          const base64 = e.target?.result as string
+          const base64Data = base64.split(',')[1]
+          await callGenerate(base64Data)
+        }
+        reader.readAsDataURL(image)
+      } catch (error) {
+        console.error("Error al procesar imagen:", error)
+        toast.error("No se pudo procesar la imagen. Inténtalo de nuevo.")
+        setGeneratingInspiration(false)
+      }
+    } else {
+      // Solo texto
+      await callGenerate(undefined)
     }
   }
 
@@ -101,6 +112,7 @@ export function CreateProjectDialog({ onProjectCreated }: CreateProjectDialogPro
         setInspiration("")
         setImage(null)
         setImagePreview(null)
+        setAdditionalText("")
         setOpen(false)
         onProjectCreated?.()
       } else {
@@ -200,28 +212,45 @@ export function CreateProjectDialog({ onProjectCreated }: CreateProjectDialogPro
                 className="hidden"
               />
               
-              {image && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleGenerateInspiration}
-                  disabled={generatingInspiration || !name.trim()}
-                  className="w-full"
-                >
-                  {generatingInspiration ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Analizando imagen y generando inspiración...
-                    </>
-                  ) : (
-                    <>
-                      <ImageIcon className="h-4 w-4 mr-2" />
-                      {!name.trim() ? "Escribe el nombre del proyecto primero" : "Generar inspiración desde imagen"}
-                    </>
-                  )}
-                </Button>
-              )}
+              {/* Botón movido debajo del textarea de texto */}
             </div>
+          </div>
+
+          {/* Campo de texto adicional */}
+          <div className="space-y-2">
+            <Label htmlFor="additional-text">Contexto Adicional (Opcional)</Label>
+            <Textarea
+              id="additional-text"
+              placeholder="Describe aspectos específicos del diseño que quieres que se consideren junto con la imagen: colores preferidos, estilo de tipografía, elementos específicos, etc..."
+              value={additionalText}
+              onChange={(e) => setAdditionalText(e.target.value)}
+              rows={3}
+              className="resize-none"
+            />
+            <p className="text-sm text-muted-foreground">
+              Este texto se combinará con el análisis de la imagen para generar una inspiración más personalizada.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGenerateInspiration}
+              disabled={generatingInspiration || !name.trim()}
+              className="w-full"
+            >
+              {generatingInspiration ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {image ? "Generando con texto e imagen..." : "Generando con texto..."}
+                </>
+              ) : (
+                <>
+                  <ImageIcon className="h-4 w-4 mr-2" />
+                  {!name.trim()
+                    ? "Escribe el nombre del proyecto primero"
+                    : "Generar inspiración con texto o imagen"}
+                </>
+              )}
+            </Button>
           </div>
 
           <div className="space-y-2">
@@ -243,7 +272,7 @@ export function CreateProjectDialog({ onProjectCreated }: CreateProjectDialogPro
               <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                 <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
                 <p className="text-sm text-blue-700">
-                  El modelo está analizando tu imagen y generando una inspiración de diseño personalizada...
+                  El modelo está analizando tu imagen y contexto para generar una inspiración de diseño personalizada...
                 </p>
               </div>
             )}
